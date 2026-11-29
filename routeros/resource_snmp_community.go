@@ -54,7 +54,7 @@ func ResourceSNMPCommunity() *schema.Resource {
 			Optional:     true,
 			Default:      "MD5",
 			Description:  "The protocol used for authentication (SNMPv3).",
-			ValidateFunc: validation.StringInSlice([]string{"MD5", "SHA1"}, false),
+			ValidateFunc: validation.StringInSlice([]string{"MD5", "SHA1", "SHA256", "SHA384", "SHA512"}, false),
 		},
 		KeyComment:  PropCommentRw,
 		KeyDefault:  PropDefaultRo,
