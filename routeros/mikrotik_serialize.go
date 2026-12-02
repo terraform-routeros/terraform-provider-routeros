@@ -248,13 +248,22 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 
 			case *schema.Resource:
 
-				// skip if object is empty
-				if value.([]interface{})[0] == nil {
+				// Skip an empty or omitted nested block. The list from state
+				// can be empty, and the configuration value can be null,
+				// unknown, or empty (a block kept in state but left out of
+				// config, for example under lifecycle.ignore_changes).
+				// Indexing [0] in either case panics.
+				nested := value.([]interface{})
+				if len(nested) == 0 || nested[0] == nil {
 					continue
 				}
 
-				list := value.([]interface{})[0].(map[string]interface{})
-				ctyList := rawConfig.GetAttr(terraformSnakeName).AsValueSlice()[0]
+				list := nested[0].(map[string]interface{})
+				cfg := rawConfig.GetAttr(terraformSnakeName)
+				if cfg.IsNull() || !cfg.IsKnown() || cfg.LengthInt() == 0 {
+					continue
+				}
+				ctyList := cfg.AsValueSlice()[0]
 
 				for fieldName, value := range list {
 					// "output.0.affinity"
