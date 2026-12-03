@@ -1,6 +1,10 @@
 package routeros
 
 import (
+	"context"
+	"fmt"
+	"strconv"
+
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -32,7 +36,47 @@ import (
 
 // https://help.mikrotik.com/docs/display/ROS/PPPoE#PPPoE-PPPoEClient
 func ResourceInterfacePPPoEClient() *schema.Resource {
-	resSchema := map[string]*schema.Schema{
+	resSchema := resourceInterfacePPPoEClientSchema()
+
+	return &schema.Resource{
+		CreateContext: DefaultCreate(resSchema),
+		ReadContext:   DefaultRead(resSchema),
+		UpdateContext: DefaultUpdate(resSchema),
+		DeleteContext: DefaultDelete(resSchema),
+
+		Importer: &schema.ResourceImporter{
+			StateContext: ImportStateCustomContext(resSchema),
+		},
+
+		Schema:        resSchema,
+		SchemaVersion: 1,
+		StateUpgraders: []schema.StateUpgrader{
+			{
+				Type:    ResourceInterfacePPPoEClientV0().CoreConfigSchema().ImpliedType(),
+				Upgrade: stateMigrationPPPoEClientV0ToV1,
+				Version: 0,
+			},
+		},
+	}
+}
+
+// stateMigrationPPPoEClientV0ToV1 converts the numeric keepalive_timeout (schema v0) to a string (schema v1),
+// which additionally allows the RouterOS value "disabled".
+func stateMigrationPPPoEClientV0ToV1(_ context.Context, rawState map[string]interface{}, _ interface{}) (map[string]interface{}, error) {
+	switch v := rawState["keepalive_timeout"].(type) {
+	case nil, string:
+	case float64:
+		rawState["keepalive_timeout"] = strconv.FormatFloat(v, 'f', -1, 64)
+	case int:
+		rawState["keepalive_timeout"] = strconv.Itoa(v)
+	default:
+		rawState["keepalive_timeout"] = fmt.Sprintf("%v", v)
+	}
+	return rawState, nil
+}
+
+func resourceInterfacePPPoEClientSchema() map[string]*schema.Schema {
+	return map[string]*schema.Schema{
 		MetaResourcePath: PropResourcePath("/interface/pppoe-client"),
 		MetaId:           PropId(Id),
 
@@ -90,10 +134,15 @@ func ResourceInterfacePPPoEClient() *schema.Resource {
 		},
 		KeyInvalid: PropInvalidRo,
 		"keepalive_timeout": {
-			Type:        schema.TypeInt,
-			Optional:    true,
-			Default:     10,
-			Description: "Sets keepalive timeout in seconds.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Default:  "10",
+			Description: "Sets keepalive timeout in seconds (`0..4294967295`) or `disabled` to turn off the " +
+				"keepalive mechanism.",
+			ValidateFunc: validation.Any(
+				validation.StringInSlice([]string{"disabled"}, false),
+				validateUint32String,
+			),
 		},
 		"max_mru": {
 			Type:        schema.TypeString,
@@ -150,17 +199,16 @@ func ResourceInterfacePPPoEClient() *schema.Resource {
 			Description: "Username used for authentication.",
 		},
 	}
+}
 
-	return &schema.Resource{
-		CreateContext: DefaultCreate(resSchema),
-		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
-		DeleteContext: DefaultDelete(resSchema),
-
-		Importer: &schema.ResourceImporter{
-			StateContext: ImportStateCustomContext(resSchema),
-		},
-
-		Schema: resSchema,
+// validateUint32String accepts a string holding an unsigned integer in the range 0..4294967295.
+func validateUint32String(i interface{}, k string) (warnings []string, errors []error) {
+	v, ok := i.(string)
+	if !ok {
+		return nil, []error{fmt.Errorf("expected type of %q to be string", k)}
 	}
+	if _, err := strconv.ParseUint(v, 10, 32); err != nil {
+		return nil, []error{fmt.Errorf("expected %q to be \"disabled\" or an integer in the range 0..4294967295, got %q", k, v)}
+	}
+	return nil, nil
 }

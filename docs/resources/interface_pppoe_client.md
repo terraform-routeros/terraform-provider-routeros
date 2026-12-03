@@ -31,7 +31,7 @@ resource "routeros_interface_pppoe_client" "test" {
 - `dial_on_demand` (Boolean) connects to AC only when outbound traffic is generated. If selected, then route with gateway address from 10.112.112.0/24 network will be added while connection is not established.
 - `disabled` (Boolean)
 - `host_uniq` (String)
-- `keepalive_timeout` (Number) Sets keepalive timeout in seconds.
+- `keepalive_timeout` (String) Sets keepalive timeout in seconds (`0..4294967295`) or `disabled` to turn off the keepalive mechanism.
 - `max_mru` (String) Maximum Receive Unit.
 - `max_mtu` (String) Maximum Transmission Unit.
 - `mrru` (String) Maximum packet size (512..65535 or disabled) that can be received on the link. If a packet is bigger than tunnel MTU, it will be split into multiple packets, allowing full size IP or Ethernet packets to be sent over the tunnel.
