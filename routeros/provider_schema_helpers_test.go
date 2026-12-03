@@ -223,3 +223,31 @@ func TestImplicitSingleHostCIDR4(t *testing.T) {
 		})
 	}
 }
+
+func TestPrefixListEqual(t *testing.T) {
+	tests := []struct {
+		name     string
+		old, new string
+		want     bool
+	}{
+		{"Empty", "", "", true},
+		{"Empty vs value", "", "192.0.2.0/24", false},
+		{"Identical", "192.0.2.0/24", "192.0.2.0/24", true},
+		{"IPv4 single host without prefix", "192.0.2.20", "192.0.2.20/32", true},
+		{"IPv6 single host without prefix", "2001:db8::1", "2001:db8::1/128", true},
+		{"Host bits masked", "192.0.2.0/24", "192.0.2.1/24", true},
+		{"Order-insensitive", "198.51.100.0/24,192.0.2.20", "192.0.2.20/32,198.51.100.0/24", true},
+		{"Whitespace", "192.0.2.0/24,198.51.100.7", "192.0.2.0/24, 198.51.100.7/32", true},
+		{"Different prefix", "192.0.2.0/24", "192.0.2.0/25", false},
+		{"Different host", "192.0.2.20", "192.0.2.21/32", false},
+		{"Extra element", "192.0.2.0/24", "192.0.2.0/24,198.51.100.0/24", false},
+		{"Unparseable compared verbatim", "foo", "foo", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := PrefixListEqual("", tt.old, tt.new, nil); got != tt.want {
+				t.Errorf("PrefixListEqual(%q, %q) = %v, want %v", tt.old, tt.new, got, tt.want)
+			}
+		})
+	}
+}

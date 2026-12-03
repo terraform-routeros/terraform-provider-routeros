@@ -38,16 +38,13 @@ func ResourceIpService() *schema.Resource {
 		MetaId:           PropId(Name),
 
 		"address": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Default:     "",
-			Description: "List of IP/IPv6 prefixes from which the service is accessible.",
-			DiffSuppressFunc: func(k, oldValue, newValue string, d *schema.ResourceData) bool {
-				if oldValue == "" && newValue == "0.0.0.0/0" {
-					return false
-				}
-				return oldValue == newValue
-			},
+			Type:     schema.TypeString,
+			Optional: true,
+			Default:  "",
+			Description: "Comma-separated list of IP/IPv6 prefixes from which the service is accessible. Empty " +
+				"means any address. Starting from RouterOS 7.24 this property is named `available-from` on the " +
+				"router; the provider maps `address` to it automatically.",
+			DiffSuppressFunc: PrefixListEqual,
 		},
 		"certificate": {
 			Type:     schema.TypeString,
