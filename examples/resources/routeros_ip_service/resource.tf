@@ -37,4 +37,7 @@ resource "routeros_ip_service" "enabled" {
   numbers  = each.key
   port     = each.value
   disabled = false
+
+  # Allowed source prefixes (`available-from` on RouterOS 7.24+). Empty means any address.
+  address = "192.0.2.0/24,2001:db8::/32,198.51.100.20/32"
 }

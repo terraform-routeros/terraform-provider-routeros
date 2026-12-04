@@ -42,6 +42,9 @@ resource "routeros_ip_service" "enabled" {
   numbers  = each.key
   port     = each.value
   disabled = false
+
+  # Allowed source prefixes (`available-from` on RouterOS 7.24+). Empty means any address.
+  address = "192.0.2.0/24,2001:db8::/32,198.51.100.20/32"
 }
 ```
 
@@ -55,7 +58,7 @@ resource "routeros_ip_service" "enabled" {
 
 ### Optional
 
-- `address` (String) List of IP/IPv6 prefixes from which the service is accessible.
+- `address` (String) Comma-separated list of IP/IPv6 prefixes from which the service is accessible. Empty means any address. Starting from RouterOS 7.24 this property is named `available-from` on the router; the provider maps `address` to it automatically.
 - `certificate` (String) The name of the certificate used by a particular service. Applicable only for services that depend on certificates ( www-ssl, api-ssl ).
 - `disabled` (Boolean)
 - `max_sessions` (Number) Maximum number of concurrent connections to a particular service. This option is available in RouterOS starting from version 7.16.

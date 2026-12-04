@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"fmt"
+	"net/netip"
 	"regexp"
 	"slices"
 	"strconv"
@@ -915,6 +916,33 @@ func ImplicitSingleHostCIDR4(k, old, new string, d *schema.ResourceData) bool {
 }
 func ImplicitSingleHostCIDR6(k, old, new string, d *schema.ResourceData) bool {
 	return new == old + "/128"
+}
+
+// PrefixListEqual is a DiffSuppressFunc for comma-separated lists of IPv4/IPv6 prefixes (e.g. `/ip service`
+// `address`/`available-from`). Elements are compared as an unordered set after normalization: a single host
+// may be written with or without its full-length prefix (`192.0.2.1` == `192.0.2.1/32`, `2001:db8::1` ==
+// `2001:db8::1/128`) and host bits are masked (`192.0.2.1/24` == `192.0.2.0/24`). Elements that cannot be
+// parsed are compared verbatim.
+func PrefixListEqual(k, old, new string, d *schema.ResourceData) bool {
+	normalize := func(s string) []string {
+		var res []string
+		for _, e := range strings.Split(s, ",") {
+			e = strings.TrimSpace(e)
+			if e == "" {
+				continue
+			}
+			if p, err := netip.ParsePrefix(e); err == nil {
+				e = p.Masked().String()
+			} else if a, err := netip.ParseAddr(e); err == nil {
+				e = netip.PrefixFrom(a, a.BitLen()).String()
+			}
+			res = append(res, e)
+		}
+		slices.Sort(res)
+		return slices.Compact(res)
+	}
+
+	return slices.Equal(normalize(old), normalize(new))
 }
 
 func buildReadFilter(m map[string]any) []string {
