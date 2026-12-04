@@ -11,6 +11,7 @@ import (
   "always-allow-password-login": "false",
   "forwarding-enabled": "no",
   "host-key-size": "2048",
+  "known-hosts-validation": "yes",
   "strong-crypto": "false"
 }
 */
@@ -63,6 +64,13 @@ func ResourceIpSSHServer() *schema.Resource {
 			Optional:         true,
 			Description:      "Select host key type.",
 			ValidateFunc:     validation.StringInSlice([]string{"rsa", "ed25519"}, false),
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"known_hosts_validation": {
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "Verify the server's host key against the keys stored in `/ip/ssh/known-hosts` whenever " +
+				"the router connects as an SSH client (available since RouterOS 7.25).",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"publickey_authentication_options": {

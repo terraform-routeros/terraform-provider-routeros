@@ -4,9 +4,10 @@
 ## Example Usage
 ```terraform
 resource "routeros_ip_ssh_server" "test" {
-  strong_crypto      = true
-  forwarding_enabled = "local"
-  host_key_size      = 4096
+  strong_crypto          = true
+  forwarding_enabled     = "local"
+  host_key_size          = 4096
+  known_hosts_validation = true
 }
 ```
 
@@ -25,6 +26,7 @@ resource "routeros_ip_ssh_server" "test" {
   * both - Allow both local and remote forwarding methods.
 - `host_key_size` (Number) RSA key size when host key is being regenerated.
 - `host_key_type` (String) Select host key type.
+- `known_hosts_validation` (Boolean) Verify the server's host key against the keys stored in `/ip/ssh/known-hosts` whenever the router connects as an SSH client (available since RouterOS 7.25).
 - `publickey_authentication_options` (String) Sets public key authentication options.
 The touch-required option causes public key authentication using a FIDO authenticator algorithm to always require the signature to attest that a physically present user explicitlyconfirmed the authentication (usually by touching the authenticator).
 The verify-required option requires a FIDO key signature attest that the user was verified, e.g. via a PIN.
