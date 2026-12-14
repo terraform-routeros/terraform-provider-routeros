@@ -165,7 +165,7 @@ func ResourceIpService() *schema.Resource {
 
 	return &schema.Resource{
 		CreateContext: resCreateUpdate,
-		ReadContext:   func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		ReadContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 			return resourceIpServiceRead(ctx, resSchema, d, m)
 		},
 		UpdateContext: resCreateUpdate,
