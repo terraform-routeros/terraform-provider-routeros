@@ -605,6 +605,19 @@ func MikrotikResourceDataToTerraform(item MikrotikItem, s map[string]*schema.Sch
 		}
 	}
 
+	// Flags are reported by their presence only. Reset the missing ones, otherwise
+	// a flag removed on the router would stay `true` in the state.
+	for name := range setUnsetFields {
+		if f, ok := s[name]; !ok || f.Type != schema.TypeBool {
+			continue
+		}
+		if _, ok := item[SnakeToKebab(name)]; !ok {
+			if err = d.Set(name, false); err != nil {
+				diags = append(diags, diag.FromErr(err)...)
+			}
+		}
+	}
+
 	// Lists processing.
 	for name, list := range nestedLists {
 		if err = d.Set(name, []interface{}{list}); err != nil {
