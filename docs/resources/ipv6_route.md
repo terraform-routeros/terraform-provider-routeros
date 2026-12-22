@@ -19,7 +19,7 @@ resource "routeros_ipv6_route" "a_route" {
 
 ### Optional
 
-- `blackhole` (Boolean) It's a blackhole route. If you need to cancel route marking, then simply delete the parameter from the configuration of the TF. The value of the parameter (true or false) has no effect on the MT processing logic.
+- `blackhole` (Boolean) Marks the route as a blackhole route: matching packets are silently discarded.
 - `check_gateway` (String) Currently used check-gateway option.
 - `comment` (String)
 - `disabled` (Boolean)
